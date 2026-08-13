@@ -414,19 +414,6 @@ function MenuRow({ item }) {
 
 // Login Component - Simple Button Selection
 function LoginPage({ onLogin }) {
-  const handleQuickLogin = (role) => {
-    // Map roles to demo users
-    const roleMap = {
-      ADMIN: { id: 1, name: "Platform Admin", email: "admin@restaurantpro.com", role: "ADMIN" },
-      RESTAURANT_OWNER: { id: 2, name: "Rohan Mehta", email: "owner.tandoori@restaurantpro.com", role: "RESTAURANT_OWNER" },
-      USER: { id: 5, name: "Aarav Sharma", email: "aarav@example.com", role: "USER" }
-    };
-    
-    const user = roleMap[role];
-    const dummyToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.demo.token";
-    onLogin(user, dummyToken);
-  };
-
   return (
     <div className="login-container">
       <div className="login-box">
@@ -441,7 +428,7 @@ function LoginPage({ onLogin }) {
           
           <button 
             className="role-btn admin-role"
-            onClick={() => handleQuickLogin("ADMIN")}
+            onClick={() => onLogin("ADMIN")}
           >
             <ShieldCheck size={24} />
             <span>Admin</span>
@@ -450,7 +437,7 @@ function LoginPage({ onLogin }) {
 
           <button 
             className="role-btn owner-role"
-            onClick={() => handleQuickLogin("RESTAURANT_OWNER")}
+            onClick={() => onLogin("RESTAURANT_OWNER")}
           >
             <Store size={24} />
             <span>Restaurant Owner</span>
@@ -459,7 +446,7 @@ function LoginPage({ onLogin }) {
 
           <button 
             className="role-btn user-role"
-            onClick={() => handleQuickLogin("USER")}
+            onClick={() => onLogin("USER")}
           >
             <ShoppingBag size={24} />
             <span>Customer</span>
@@ -475,75 +462,51 @@ function LoginPage({ onLogin }) {
   );
 }
 
-// New Main App Component with Auth
+// New Main App Component with Simple Login
 function AppWithAuth() {
   const [authState, setAuthState] = useState({
     isLoggedIn: false,
     user: null,
-    token: null,
-    loading: true
+    loading: false
   });
-  const [view, setView] = useState("login");
 
-  useEffect(() => {
-    const token = localStorage.getItem("authToken");
-    const user = localStorage.getItem("authUser");
-    if (token && user) {
-      setAuthState({
-        isLoggedIn: true,
-        user: JSON.parse(user),
-        token,
-        loading: false
-      });
-      setView("dashboard");
-    } else {
-      setAuthState(prev => ({ ...prev, loading: false }));
-    }
-  }, []);
-
-  const handleLogin = (user, token) => {
+  const handleLogin = (role) => {
+    const roleMap = {
+      ADMIN: { id: 1, name: "Platform Admin", role: "ADMIN" },
+      RESTAURANT_OWNER: { id: 2, name: "Rohan Mehta", role: "RESTAURANT_OWNER" },
+      USER: { id: 5, name: "Aarav Sharma", role: "USER" }
+    };
+    
     setAuthState({
       isLoggedIn: true,
-      user,
-      token,
+      user: roleMap[role],
       loading: false
     });
-    localStorage.setItem("authToken", token);
-    localStorage.setItem("authUser", JSON.stringify(user));
-    setView("dashboard");
   };
 
   const handleLogout = () => {
     setAuthState({
       isLoggedIn: false,
       user: null,
-      token: null,
       loading: false
     });
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("authUser");
-    setView("login");
   };
 
-  if (authState.loading) {
-    return <div className="loading">Loading...</div>;
+  if (!authState.isLoggedIn) {
+    return <LoginPage onLogin={handleLogin} />;
   }
 
   return (
     <div className="app-shell">
-      {authState.isLoggedIn ? (
-        <>
-          <SidebarAuth user={authState.user} onLogout={handleLogout} />
-          <main className="main">
-            <TopbarAuth user={authState.user} onLogout={handleLogout} />
-            {authState.user.role === "ADMIN" && <AdminDashboardAuth token={authState.token} />}
-            {authState.user.role === "RESTAURANT_OWNER" && <RestaurantOwnerDashboardAuth token={authState.token} />}
-            {authState.user.role === "USER" && <UserDashboardAuth token={authState.token} />}
-          </main>
-        </>
-      ) : (
-        <LoginPage onLogin={handleLogin} />
-      )}
+      <SidebarAuth user={authState.user} onLogout={handleLogout} />
+      <main className="main">
+        <TopbarAuth user={authState.user} onLogout={handleLogout} />
+        <div className="content">
+          {authState.user.role === "ADMIN" && <AdminDashboardAuth token="demo" />}
+          {authState.user.role === "RESTAURANT_OWNER" && <RestaurantOwnerDashboardAuth token="demo" />}
+          {authState.user.role === "USER" && <UserDashboardAuth token="demo" />}
+        </div>
+      </main>
     </div>
   );
 }
@@ -572,12 +535,6 @@ function SidebarAuth({ user, onLogout }) {
           <p className="user-role">{roleLabel}</p>
         </div>
       </div>
-
-      <nav className="sidebar-nav">
-        <a href="#" className="nav-item active">
-          <LayoutDashboard size={18} /> Dashboard
-        </a>
-      </nav>
 
       <button className="logout-btn" onClick={onLogout}>
         <LogOut size={18} /> Logout
@@ -608,40 +565,32 @@ function TopbarAuth({ user, onLogout }) {
 }
 
 function AdminDashboardAuth({ token }) {
-  const [dashboardData, setDashboardData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  const fetchDashboardData = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/dashboard/admin`, {
-        headers: { "Authorization": `Bearer ${token}` }
-      });
-      if (!response.ok) throw new Error("Failed to fetch dashboard");
-      const data = await response.json();
-      setDashboardData(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+  const mockData = {
+    totals: {
+      totalUsers: 1248,
+      totalRestaurants: 3,
+      totalOrders: 15,
+      totalRevenue: 5234.50
+    },
+    recentOrders: [
+      { id: 101, order_number: "ORD-1729", status: "DELIVERED", total_amount: 557, customer_name: "Aarav Sharma", restaurant_name: "Tandoori House" },
+      { id: 102, order_number: "ORD-1730", status: "PREPARING", total_amount: 386, customer_name: "Neha Iyer", restaurant_name: "Urban Biryani Co." },
+      { id: 103, order_number: "ORD-1731", status: "OUT_FOR_DELIVERY", total_amount: 336, customer_name: "Kabir Khan", restaurant_name: "Fresh Bowl Kitchen" }
+    ],
+    restaurants: [
+      { id: 1, name: "Tandoori House", cuisine: "North Indian", owner_name: "Rohan Mehta", order_count: 8, revenue: 2234 },
+      { id: 2, name: "Urban Biryani Co.", cuisine: "Biryani", owner_name: "Sana Khan", order_count: 5, revenue: 1800 },
+      { id: 3, name: "Fresh Bowl Kitchen", cuisine: "Healthy", owner_name: "Priya Nair", order_count: 2, revenue: 1200 }
+    ]
   };
-
-  if (loading) return <div className="content">Loading...</div>;
-  if (error) return <div className="content error">{error}</div>;
-  if (!dashboardData) return <div className="content">No data</div>;
 
   return (
     <div className="content-grid">
       <div className="metrics">
-        <Metric icon={Users} label="Total Users" value={dashboardData.totals.totalUsers} accent="blue" />
-        <Metric icon={Store} label="Restaurants" value={dashboardData.totals.totalRestaurants} accent="mint" />
-        <Metric icon={ListOrdered} label="Total Orders" value={dashboardData.totals.totalOrders} accent="coral" />
-        <Metric icon={IndianRupee} label="Total Revenue" value={formatCurrency(dashboardData.totals.totalRevenue)} accent="gold" />
+        <Metric icon={Users} label="Total Users" value={mockData.totals.totalUsers} accent="blue" />
+        <Metric icon={Store} label="Restaurants" value={mockData.totals.totalRestaurants} accent="mint" />
+        <Metric icon={ListOrdered} label="Total Orders" value={mockData.totals.totalOrders} accent="coral" />
+        <Metric icon={IndianRupee} label="Total Revenue" value={formatCurrency(mockData.totals.totalRevenue)} accent="gold" />
       </div>
 
       <section className="panel wide">
@@ -657,7 +606,7 @@ function AdminDashboardAuth({ token }) {
             <span>Status</span>
             <span>Amount</span>
           </div>
-          {dashboardData.recentOrders.map((order) => (
+          {mockData.recentOrders.map((order) => (
             <div className="table-row" key={order.id}>
               <strong>{order.order_number}</strong>
               <span>{order.customer_name}</span>
@@ -683,7 +632,7 @@ function AdminDashboardAuth({ token }) {
             <span>Orders</span>
             <span>Revenue</span>
           </div>
-          {dashboardData.restaurants.map((restaurant) => (
+          {mockData.restaurants.map((restaurant) => (
             <div className="table-row" key={restaurant.id}>
               <strong>{restaurant.name}</strong>
               <span>{restaurant.cuisine}</span>
@@ -699,53 +648,53 @@ function AdminDashboardAuth({ token }) {
 }
 
 function RestaurantOwnerDashboardAuth({ token }) {
-  const [dashboardData, setDashboardData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  const fetchDashboardData = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/dashboard/owner`, {
-        headers: { "Authorization": `Bearer ${token}` }
-      });
-      if (!response.ok) throw new Error("Failed to fetch dashboard");
-      const data = await response.json();
-      setDashboardData(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+  const mockData = {
+    restaurant: {
+      id: 1,
+      name: "Tandoori House",
+      cuisine: "North Indian, Mughlai",
+      address: "18 Jubilee Road",
+      city: "Hyderabad",
+      delivery_time: "28 min",
+      description: "Rich curries, fresh breads and tandoor classics.",
+      image_url: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=1000&q=80"
+    },
+    stats: {
+      total_orders: 8,
+      total_revenue: 2234,
+      unique_customers: 5,
+      delivered_orders: 7,
+      cancelled_orders: 0,
+      menu_items: 3
+    },
+    recentOrders: [
+      { id: 101, order_number: "ORD-1729", status: "DELIVERED", total_amount: 557, customer_name: "Aarav Sharma", created_at: "2024-01-15" },
+      { id: 102, order_number: "ORD-1730", status: "PREPARING", total_amount: 386, customer_name: "Neha Iyer", created_at: "2024-01-14" },
+      { id: 103, order_number: "ORD-1731", status: "ACCEPTED", total_amount: 336, customer_name: "Kabir Khan", created_at: "2024-01-13" }
+    ],
+    topItems: [
+      { id: 1, name: "Paneer Butter Masala", order_count: 5, revenue: 1245 },
+      { id: 2, name: "Butter Naan", order_count: 8, revenue: 472 },
+      { id: 3, name: "Chicken Tikka", order_count: 3, revenue: 897 }
+    ]
   };
-
-  if (loading) return <div className="content">Loading...</div>;
-  if (error) return <div className="content error">{error}</div>;
-  if (!dashboardData || !dashboardData.restaurant) {
-    return <div className="content">No restaurant found. Please contact support.</div>;
-  }
-
-  const { restaurant, stats, recentOrders, topItems } = dashboardData;
 
   return (
     <div className="content-grid">
       <div className="restaurant-hero">
-        <img src={restaurant.image_url} alt={restaurant.name} />
+        <img src={mockData.restaurant.image_url} alt={mockData.restaurant.name} />
         <div>
-          <h2>{restaurant.name}</h2>
-          <p>{restaurant.cuisine}</p>
-          <span>{restaurant.address}, {restaurant.city} • {restaurant.delivery_time} delivery</span>
+          <h2>{mockData.restaurant.name}</h2>
+          <p>{mockData.restaurant.cuisine}</p>
+          <span>{mockData.restaurant.address}, {mockData.restaurant.city} • {mockData.restaurant.delivery_time} delivery</span>
         </div>
       </div>
 
       <div className="metrics">
-        <Metric icon={ListOrdered} label="Total Orders" value={stats.total_orders} accent="coral" />
-        <Metric icon={IndianRupee} label="Revenue" value={formatCurrency(stats.total_revenue)} accent="gold" />
-        <Metric icon={Users} label="Customers" value={stats.unique_customers} accent="blue" />
-        <Metric icon={TrendingUp} label="Delivered" value={stats.delivered_orders} accent="mint" />
+        <Metric icon={ListOrdered} label="Total Orders" value={mockData.stats.total_orders} accent="coral" />
+        <Metric icon={IndianRupee} label="Revenue" value={formatCurrency(mockData.stats.total_revenue)} accent="gold" />
+        <Metric icon={Users} label="Customers" value={mockData.stats.unique_customers} accent="blue" />
+        <Metric icon={TrendingUp} label="Delivered" value={mockData.stats.delivered_orders} accent="mint" />
       </div>
 
       <section className="panel wide">
@@ -760,7 +709,7 @@ function RestaurantOwnerDashboardAuth({ token }) {
             <span>Amount</span>
             <span>Time</span>
           </div>
-          {recentOrders.map((order) => (
+          {mockData.recentOrders.map((order) => (
             <div className="table-row" key={order.id}>
               <strong>{order.order_number}</strong>
               <span>{order.customer_name}</span>
@@ -768,7 +717,7 @@ function RestaurantOwnerDashboardAuth({ token }) {
                 {order.status.replace(/_/g, " ")}
               </span>
               <strong>{formatCurrency(order.total_amount)}</strong>
-              <span>{new Date(order.created_at).toLocaleDateString()}</span>
+              <span>{order.created_at}</span>
             </div>
           ))}
         </div>
@@ -784,7 +733,7 @@ function RestaurantOwnerDashboardAuth({ token }) {
             <span>Orders</span>
             <span>Revenue</span>
           </div>
-          {topItems.map((item) => (
+          {mockData.topItems.map((item) => (
             <div className="table-row" key={item.id}>
               <strong>{item.name}</strong>
               <span>{item.order_count}</span>
@@ -798,62 +747,11 @@ function RestaurantOwnerDashboardAuth({ token }) {
 }
 
 function UserDashboardAuth({ token }) {
-  const [dashboardData, setDashboardData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [restaurants, setRestaurants] = useState([]);
-  const [selectedRestaurant, setSelectedRestaurant] = useState(null);
-  const [menuItems, setMenuItems] = useState([]);
+  const [selectedRestaurant, setSelectedRestaurant] = useState(restaurants[0]);
+  const [menuItems, setMenuItems] = useState(initialMenu);
   const [cart, setCart] = useState([]);
 
-  useEffect(() => {
-    fetchDashboardData();
-    fetchRestaurants();
-  }, []);
-
-  useEffect(() => {
-    if (selectedRestaurant) {
-      fetchMenuItems(selectedRestaurant.id);
-    }
-  }, [selectedRestaurant]);
-
-  const fetchDashboardData = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/dashboard/user`, {
-        headers: { "Authorization": `Bearer ${token}` }
-      });
-      if (!response.ok) throw new Error("Failed to fetch dashboard");
-      const data = await response.json();
-      setDashboardData(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchRestaurants = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/restaurants`);
-      if (!response.ok) throw new Error("Failed to fetch restaurants");
-      const data = await response.json();
-      setRestaurants(data);
-      if (data.length > 0) setSelectedRestaurant(data[0]);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const fetchMenuItems = async (restaurantId) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/restaurants/${restaurantId}/menu`);
-      if (!response.ok) throw new Error("Failed to fetch menu");
-      const data = await response.json();
-      setMenuItems(data);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+  const activeMenu = menuItems.filter((item) => item.restaurantId === selectedRestaurant.id);
 
   const addToCart = (item) => {
     setCart((current) => {
@@ -882,8 +780,6 @@ function UserDashboardAuth({ token }) {
   const tax = Math.round(subtotal * 0.05);
   const total = subtotal + deliveryFee + tax;
 
-  if (loading) return <div className="content">Loading...</div>;
-
   return (
     <div className="user-layout">
       <section className="restaurant-list">
@@ -894,10 +790,10 @@ function UserDashboardAuth({ token }) {
             key={restaurant.id}
             onClick={() => setSelectedRestaurant(restaurant)}
           >
-            <img src={restaurant.image_url} alt={restaurant.name} />
+            <img src={restaurant.imageUrl} alt={restaurant.name} />
             <strong>{restaurant.name}</strong>
             <span>{restaurant.cuisine}</span>
-            <small>{restaurant.rating} · {restaurant.delivery_time} · Min {formatCurrency(restaurant.minimum_order)}</small>
+            <small>{restaurant.rating} · {restaurant.deliveryTime} · Min {formatCurrency(restaurant.minimumOrder)}</small>
           </button>
         ))}
       </section>
@@ -910,13 +806,13 @@ function UserDashboardAuth({ token }) {
                 <h2>{selectedRestaurant.name}</h2>
                 <p>{selectedRestaurant.cuisine} · {selectedRestaurant.city}</p>
               </div>
-              <span><Clock size={16} /> {selectedRestaurant.delivery_time}</span>
+              <span><Clock size={16} /> {selectedRestaurant.deliveryTime}</span>
             </div>
             <div className="menu-grid">
-              {menuItems.map((item) => (
+              {activeMenu.map((item) => (
                 <article className="menu-item" key={item.id}>
                   <div>
-                    <span className={item.is_veg ? "veg" : "nonveg"}>{item.is_veg ? "Veg" : "Non Veg"}</span>
+                    <span className={item.isVeg ? "veg" : "nonveg"}>{item.isVeg ? "Veg" : "Non Veg"}</span>
                     <h3>{item.name}</h3>
                     <p>{item.description}</p>
                     <strong>{formatCurrency(item.price)}</strong>

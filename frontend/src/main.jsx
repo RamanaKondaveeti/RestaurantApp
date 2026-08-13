@@ -83,10 +83,6 @@ const initialOrders = [
   { id: 103, orderNumber: "ORD-1731", restaurantId: 3, customer: "Kabir Khan", status: "DELIVERED", total: 336, items: "Protein Power Bowl x1", time: "42 min ago" }
 ];
 
-function formatCurrency(value) {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
-}
-
 function App() {
   const [role, setRole] = useState("user");
   const [selectedRestaurant, setSelectedRestaurant] = useState(restaurants[0]);
